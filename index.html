@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HIRAYA - Filipino À la carte</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons for UI elements -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        body {
+            background-color: #0f1724; /* Dark navy background */
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        h1, h2, h3, .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        /* Smooth scrolling */
+        html { scroll-behavior: smooth; }
+        
+        /* Hide scrollbar for clean UI but keep functionality */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f1724; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide-in-bottom { animation: slideInBottom 0.3s forwards; }
+        @keyframes slideInBottom {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="antialiased relative min-h-screen pb-24">
+
+    <!-- Fixed Header -->
+    <header class="fixed top-0 left-0 right-0 z-40 bg-[#0f1724]/95 backdrop-blur-md border-b border-gray-800 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex flex-col">
+                <h1 class="text-xl font-bold tracking-wide text-white serif-font">HIRAYA</h1>
+                <span class="text-[0.65rem] text-teal-400 uppercase tracking-widest">Filipino À la carte</span>
+            </div>
+            
+            <!-- Cart Button -->
+            <button onclick="toggleCart()" class="relative p-2 bg-gray-800 hover:bg-gray-700 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-400">
+                <i class="ph ph-shopping-cart text-2xl text-white"></i>
+                <!-- Cart Badge -->
+                <span id="cart-badge" class="absolute -top-1 -right-1 bg-teal-400 text-[#0f1724] text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full hidden">
+                    0
+                </span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area where menu items will be injected -->
+    <main id="menu-container" class="max-w-4xl mx-auto px-4 pt-24 space-y-12 pb-10">
+        <!-- Javascript will populate this -->
+    </main>
+
+    <!-- Cart Drawer Overlay (Hidden by default) -->
+    <div id="cart-overlay" class="fixed inset-0 bg-black/60 z-50 hidden transition-opacity" onclick="toggleCart()"></div>
+    
+    <!-- Cart Drawer -->
+    <div id="cart-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[400px] bg-[#1a2436] z-50 transform translate-x-full transition-transform duration-300 shadow-2xl flex flex-col">
+        <!-- Cart Header -->
+        <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-[#0f1724]">
+            <h2 class="text-xl font-semibold serif-font flex items-center gap-2">
+                <i class="ph ph-receipt text-teal-400"></i> Your Order
+            </h2>
+            <button onclick="toggleCart()" class="p-2 text-gray-400 hover:text-white rounded-full bg-gray-800">
+                <i class="ph ph-x text-lg"></i>
+            </button>
+        </div>
+        
+        <!-- Cart Items List -->
+        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- Empty state -->
+            <div id="empty-cart-msg" class="h-full flex flex-col items-center justify-center text-gray-500 space-y-4 mt-20">
+                <i class="ph ph-shopping-cart text-6xl opacity-50"></i>
+                <p>Your cart is empty.</p>
+            </div>
+            <!-- Dynamic cart items go here -->
+        </div>
+        
+        <!-- Cart Footer / Checkout Button -->
+        <div class="p-4 border-t border-gray-700 bg-[#0f1724]">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-gray-300">Subtotal</span>
+                <span class="text-xl font-bold text-white">₱<span id="cart-total">0</span></span>
+            </div>
+            <button id="checkout-btn" onclick="openCheckoutModal()" disabled class="w-full py-4 bg-teal-400 hover:bg-teal-300 disabled:bg-gray-700 disabled:text-gray-500 text-[#0f1724] font-bold rounded-xl text-lg transition-colors flex justify-center items-center gap-2">
+                Proceed to Checkout <i class="ph ph-arrow-right font-bold"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="fixed inset-0 bg-black/80 z-[60] hidden flex-col items-center justify-end sm:justify-center p-4">
+        <div class="bg-[#1a2436] w-full max-w-md rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl fade-in slide-in-bottom">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold serif-font text-teal-400">Checkout Details</h2>
+                <button onclick="closeCheckoutModal()" class="text-gray-400 hover:text-white">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="checkout-form" onsubmit="processOrder(event)">
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Name</label>
+                        <input type="text" id="cust-name" required class="w-full bg-[#0f1724] border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-teal-400" placeholder="e.g. Juan Dela Cruz">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Contact Number</label>
+                        <input type="tel" id="contact-num" required class="w-full bg-[#0f1724] border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-teal-400" placeholder="e.g. 09123456789">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Delivery Address</label>
+                        <textarea id="address" required rows="2" class="w-full bg-[#0f1724] border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-teal-400" placeholder="Enter complete address..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Special Instructions (Optional)</label>
+                        <textarea id="instructions" rows="2" class="w-full bg-[#0f1724] border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-teal-400" placeholder="e.g. No spicy, extra tissue..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="border-t border-gray-700 pt-4 mb-6 flex justify-between items-center">
+                    <span class="text-lg text-gray-300">Total to Pay:</span>
+                    <span class="text-2xl font-bold text-teal-400">₱<span id="final-total">0</span></span>
+                </div>
+                
+                <button type="submit" class="w-full py-4 bg-teal-400 hover:bg-teal-300 text-[#0f1724] font-bold rounded-xl text-lg transition-colors flex justify-center items-center gap-2 shadow-[0_0_15px_rgba(94,234,212,0.4)]">
+                    <i class="ph ph-check-circle text-xl"></i> Place Order
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black/90 z-[70] hidden flex-col items-center justify-center p-4">
+        <div class="bg-[#1a2436] p-8 rounded-2xl max-w-sm w-full text-center fade-in border border-teal-500/30">
+            <div class="w-20 h-20 bg-teal-400/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="ph ph-check text-4xl text-teal-400"></i>
+            </div>
+            <h2 class="text-2xl font-bold serif-font text-white mb-2">Order Sent!</h2>
+            <p class="text-gray-400 mb-6">Kitchen is now preparing your delicious food, <span id="success-name" class="text-white font-medium"></span>. We will deliver it to <span id="success-address" class="text-white font-medium break-words"></span>. Our rider will contact you at <span id="success-contact" class="text-white font-medium"></span>.</p>
+            <button onclick="resetApp()" class="w-full py-3 border border-teal-400 text-teal-400 hover:bg-teal-400 hover:text-[#0f1724] font-bold rounded-xl transition-colors">
+                Start New Order
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA: The Menu Items ---
+        const menuData = [
+            {
+                category: "SIGNATURES",
+                items: [
+                    { id: "sig_1", name: "Crispy Pata", price: 1850, desc: "Whole pork leg slow-braised in aromatic spices then flash-fried until perfectly crackled. Served with spiced soy-vinegar and pickled papaya.", allergens: "Soy, Wheat", badge: "HOUSE SPECIALTY" },
+                    { id: "sig_2", name: "Pork Sinigang sa Ube", price: 920, desc: "Tender pork belly in a signature purple yam and tamarind broth with seasonal upland vegetables.", allergens: "Fish", badge: "HOUSE SPECIALTY" }
+                ]
+            },
+            {
+                category: "APPETIZERS",
+                items: [
+                    { id: "app_1", name: "Kinilaw of Fresh Tuna", price: 650, desc: "Yellowfin tuna cubes, calamansi-ginger emulsion, cucumber ribbons, and coconut cream pearls.", allergens: "Fish", badge: null },
+                    { id: "app_2", name: "Truffled Mushroom Lumpia", price: 580, desc: "Crispy spring rolls filled with wild mushrooms and kesong puti, drizzled with black truffle honey.", allergens: "Dairy, Wheat", badge: null }
+                ]
+            },
+            {
+                category: "MAIN COURSES",
+                items: [
+                    { id: "main_1", name: "Beef Short Rib Kaldereta", price: 1450, desc: "48-hour sous vide beef short rib, rich tomato-liver sauce, bell pepper coulis, and olive dust.", allergens: "Dairy, Soy", badge: null },
+                    { id: "main_2", name: "Prawns in Salted Egg Butter", price: 1150, desc: "Jumbo tiger prawns tossed in a creamy salted egg yolk sauce with curry leaves and bird's eye chili.", allergens: "Shellfish, Dairy, Egg", badge: null }
+                ]
+            },
+            {
+                category: "DESSERTS",
+                items: [
+                    { id: "des_1", name: "Mango Float Entremet", price: 450, desc: "Layers of Guimaras mangoes, graham sable, and a light whipped mascarpone mousse.", allergens: "Dairy, Wheat", badge: null },
+                    { id: "des_2", name: "Tablea Chocolate Fondant", price: 480, desc: "Warm Davao chocolate cake with a molten center, served with barako coffee ice cream.", allergens: "Dairy, Egg, Wheat", badge: null }
+                ]
+            }
+        ];
+
+        // --- 2. STATE MANAGEMENT ---
+        let cart = [];
+        const formatMoney = (amount) => amount.toLocaleString('en-PH');
+
+        // --- 3. RENDER MENU ON PAGE LOAD ---
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = ''; 
+            
+            menuData.forEach(section => {
+                const sectionEl = document.createElement('section');
+                sectionEl.className = 'fade-in';
+                
+                sectionEl.innerHTML = `<h2 class="text-2xl text-center mb-8 border-b border-gray-700 pb-4 text-teal-400 tracking-widest uppercase text-sm">${section.category}</h2>`;
+                
+                const itemsDiv = document.createElement('div');
+                itemsDiv.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+                
+                section.items.forEach(item => {
+                    const badgeHtml = item.badge ? `<span class="bg-teal-400 text-[#0f1724] text-[0.65rem] font-bold px-2 py-1 rounded uppercase tracking-wider mb-3 inline-block">${item.badge}</span>` : '';
+                    
+                    itemsDiv.innerHTML += `
+                        <div class="bg-[#1a2436] p-5 rounded-xl border border-gray-800 hover:border-teal-400/50 transition-colors flex flex-col justify-between h-full group relative overflow-hidden">
+                            <div class="absolute -right-10 -top-10 w-32 h-32 bg-teal-400/5 rounded-full blur-2xl group-hover:bg-teal-400/10 transition-colors"></div>
+                            <div>
+                                ${badgeHtml}
+                                <div class="flex justify-between items-start gap-4 mb-2">
+                                    <h3 class="text-xl font-semibold serif-font text-white leading-tight">${item.name}</h3>
+                                    <span class="text-lg font-bold text-teal-400 shrink-0">₱${formatMoney(item.price)}</span>
+                                </div>
+                                <p class="text-gray-400 text-sm italic mb-4 leading-relaxed">${item.desc}</p>
+                            </div>
+                            
+                            <div class="mt-4 pt-4 border-t border-gray-700/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 z-10">
+                                <p class="text-teal-400 text-xs font-semibold uppercase tracking-wider flex items-center gap-1">
+                                    <i class="ph ph-warning-circle"></i> Allergens: ${item.allergens}
+                                </p>
+                                <button onclick="addToCart('${item.id}')" class="w-full sm:w-auto bg-gray-800 hover:bg-teal-400 text-white hover:text-[#0f1724] px-4 py-2 rounded-lg text-sm font-semibold transition-all active:scale-95 flex items-center justify-center gap-2">
+                                    <i class="ph ph-plus-circle text-lg"></i> Add
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                sectionEl.appendChild(itemsDiv);
+                container.appendChild(sectionEl);
+            });
+        }
+
+        // --- 4. CART LOGIC ---
+        function addToCart(itemId) {
+            let itemData;
+            for(let section of menuData) {
+                const found = section.items.find(i => i.id === itemId);
+                if(found) itemData = found;
+            }
+            
+            const existingItem = cart.find(i => i.id === itemId);
+            if(existingItem) existingItem.qty += 1;
+            else cart.push({ id: itemData.id, name: itemData.name, price: itemData.price, qty: 1 });
+            
+            updateCartUI();
+            
+            const cartBtn = document.querySelector('header button');
+            cartBtn.classList.add('scale-110', 'ring-2', 'ring-teal-400');
+            setTimeout(() => cartBtn.classList.remove('scale-110', 'ring-2', 'ring-teal-400'), 200);
+        }
+
+        function updateCartQty(itemId, change) {
+            const item = cart.find(i => i.id === itemId);
+            if(!item) return;
+            item.qty += change;
+            if(item.qty <= 0) cart = cart.filter(i => i.id !== itemId);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartContainer = document.getElementById('cart-items-container');
+            const emptyMsg = document.getElementById('empty-cart-msg');
+            const badge = document.getElementById('cart-badge');
+            const totalEl = document.getElementById('cart-total');
+            const checkoutBtn = document.getElementById('checkout-btn');
+            
+            Array.from(cartContainer.children).forEach(child => {
+                if(child.id !== 'empty-cart-msg') child.remove();
+            });
+            
+            let totalQty = 0; let totalPrice = 0;
+            
+            if(cart.length === 0) {
+                emptyMsg.classList.remove('hidden'); badge.classList.add('hidden'); checkoutBtn.disabled = true;
+            } else {
+                emptyMsg.classList.add('hidden'); badge.classList.remove('hidden'); checkoutBtn.disabled = false;
+                
+                cart.forEach(item => {
+                    totalQty += item.qty; totalPrice += (item.price * item.qty);
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'bg-[#0f1724] border border-gray-700 p-3 rounded-xl flex justify-between items-center fade-in';
+                    itemEl.innerHTML = `
+                        <div class="flex-1 pr-3">
+                            <h4 class="font-medium text-sm text-white line-clamp-1">${item.name}</h4>
+                            <p class="text-teal-400 text-sm font-semibold">₱${formatMoney(item.price * item.qty)}</p>
+                        </div>
+                        <div class="flex items-center gap-3 bg-gray-800 rounded-lg p-1">
+                            <button onclick="updateCartQty('${item.id}', -1)" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-700 active:bg-gray-600 text-white"><i class="ph ph-minus"></i></button>
+                            <span class="w-4 text-center font-bold text-sm">${item.qty}</span>
+                            <button onclick="updateCartQty('${item.id}', 1)" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-700 active:bg-gray-600 text-teal-400"><i class="ph ph-plus"></i></button>
+                        </div>
+                    `;
+                    cartContainer.appendChild(itemEl);
+                });
+            }
+            badge.innerText = totalQty;
+            totalEl.innerText = formatMoney(totalPrice);
+            document.getElementById('final-total').innerText = formatMoney(totalPrice);
+        }
+
+        // --- 5. UI INTERACTIONS ---
+        const drawer = document.getElementById('cart-drawer');
+        const overlay = document.getElementById('cart-overlay');
+        const body = document.body;
+
+        function toggleCart() {
+            if (drawer.classList.contains('translate-x-full')) {
+                drawer.classList.remove('translate-x-full'); overlay.classList.remove('hidden'); body.style.overflow = 'hidden'; 
+            } else {
+                drawer.classList.add('translate-x-full'); overlay.classList.add('hidden'); body.style.overflow = '';
+            }
+        }
+
+        const checkoutModal = document.getElementById('checkout-modal');
+        function openCheckoutModal() {
+            toggleCart(); checkoutModal.classList.remove('hidden'); checkoutModal.classList.add('flex'); body.style.overflow = 'hidden';
+        }
+        function closeCheckoutModal() {
+            checkoutModal.classList.add('hidden'); checkoutModal.classList.remove('flex'); body.style.overflow = '';
+        }
+
+        const successModal = document.getElementById('success-modal');
+        function processOrder(e) {
+            e.preventDefault(); 
+            const name = document.getElementById('cust-name').value;
+            const contact = document.getElementById('contact-num').value;
+            const address = document.getElementById('address').value;
+            
+            closeCheckoutModal();
+            document.getElementById('success-name').innerText = name;
+            document.getElementById('success-address').innerText = address;
+            document.getElementById('success-contact').innerText = contact;
+            successModal.classList.remove('hidden'); successModal.classList.add('flex');
+        }
+
+        function resetApp() {
+            cart = []; updateCartUI(); document.getElementById('checkout-form').reset();
+            successModal.classList.add('hidden'); successModal.classList.remove('flex'); body.style.overflow = '';
+            window.scrollTo(0, 0);
+        }
+
+        window.onload = renderMenu;
+    </script>
+</body>
+</html>
